@@ -1,0 +1,41 @@
+{
+  "schema_version": "mg.core.v0.1",
+  "record_id": "evt_20261218_0001",
+  "recorded_at": "2026-12-18T09:15:00+09:00",
+  "subject": {
+    "mg_global_id": "mgid_01J8X9K2M4N6P8Q0R2S4T6V8W0",
+    "context_scope": "short_stay_tomita",
+    "life_shiori_ref": "shiori_2026_001"
+  },
+  "source": {
+    "ingress_level": "Lv.3",
+    "channel_type": "edge_sensor_adapter",
+    "origin_system": "ssi_mmwave_gateway_01",
+    "external_ref_id": "fhir_obs_99812"
+  },
+  "payload": {
+    "domain": "care_event",
+    "event_type": "fall_risk_or_fall",
+    "severity": "high",
+    "confidence": 0.92,
+    "summary": "ベッド端での体幹傾斜と離床動作の急変を検知",
+    "privacy_mode": "edge_abstracted_no_raw_video",
+    "attributes": {
+      "room_zone": "bedside",
+      "filter_applied": "low_pass_v1"
+    }
+  },
+  "consent_and_governance": {
+    "owner_type": "subject_or_guardian",
+    "consent_status": "granted",
+    "allowed_roles": ["care_staff", "nurse", "care_manager"],
+    "allowed_scopes": ["care_draft", "shift_handover"],
+    "external_export_permitted": false,
+    "human_review": {
+      "required": true,
+      "status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null
+    }
+  }
+}
