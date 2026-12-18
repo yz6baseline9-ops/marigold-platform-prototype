@@ -1,9 +1,215 @@
-marigold-platform-prototype/
-├── index.html                        # 先ほど作成したプロトタイプ画面（単一HTML）
-├── README.md                         # 画面の使い方・概要メモ
-├── schemas/                          # JSONスキーマ定義（第2層〜第3層のルール）
-│   └── mg-core-event.schema.json     # 共通JSONスキーマの定義
-└── samples/                          # 動作確認・テスト用のサンプルJSON
-    ├── care-event-fall.json          # 転倒・離床急変イベントの例
-    └── life-shiori-consent.json      # 「人生の栞」・同意設定の例
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>マリーゴールド プラットフォーム試作</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f5f6f8;
+      color: #222;
+      line-height: 1.6;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 12px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 10px 14px;
+      border: 1px solid #ccc;
+      background: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .tab-btn.active {
+      background: #d97706;
+      color: #fff;
+      border-color: #d97706;
+      font-weight: bold;
+    }
+    .panel {
+      display: none;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .panel.active {
+      display: block;
+    }
+    textarea, input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      margin: 6px 0 12px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button.action {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+    button.ok { background: #16a34a; }
+    button.warn { background: #dc2626; }
+    .event-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+    pre {
+      background: #111827;
+      color: #f9fafb;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>マリーゴールド プラットフォーム試作（MVP）</h1>
 
+  <!-- 画面切り替えタブ -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('family', this)">1. 本人・家族（「人生の栞」・同意）</button>
+    <button class="tab-btn" onclick="showTab('staff', this)">2. 現場スタッフ（見守り・確認）</button>
+    <button class="tab-btn" onclick="showTab('data', this)">3. 共通JSONデータ確認</button>
+  </div>
+
+  <!-- 画面1：本人・家族 -->
+  <div id="family" class="panel active">
+    <h2>人生の栞・共有同意</h2>
+    <label>本人の希望・生活メモ</label>
+    <textarea id="shioriText" rows="3">夜は廊下の足元灯を弱く点けてほしい。転倒時はまず家族へ連絡。</textarea>
+
+    <label>
+      <input type="checkbox" id="consentToggle" style="width:auto;" checked onchange="saveState()" />
+      富田ケアセンター（ショートステイ）への共有に同意する
+    </label>
+    <br />
+    <button class="action" onclick="saveState()">内容を保存する</button>
+    <span id="saveMsg"></span>
+  </div>
+
+  <!-- 画面2：現場スタッフ -->
+  <div id="staff" class="panel">
+    <h2>見守りイベント・専門職確認</h2>
+    <button class="action" onclick="addSampleEvent()">＋ テストイベント発生（転倒・離床急変）</button>
+    <button class="action" onclick="makeDraft()">ケアプラン下書きを作る</button>
+    <div id="eventList" style="margin-top:12px;"></div>
+    <h3>ケアプラン下書き（要確認）</h3>
+    <pre id="draftBox">まだ作成されていません</pre>
+  </div>
+
+  <!-- 画面3：共通JSON -->
+  <div id="data" class="panel">
+    <h2>マリーゴールド共通JSON（現在の状態）</h2>
+    <pre id="jsonView"></pre>
+  </div>
+
+  <script>
+    const state = {
+      mg_global_id: "mgid_01J8X9K2M4N6P8Q0R2S4T6V8W0",
+      consent_shared: true,
+      shiori_note: "夜は廊下の足元灯を弱く点けてほしい。転倒時はまず家族へ連絡。",
+      events: [
+        {
+          id: "evt_001",
+          time: "09:15",
+          type: "転倒・離床急変",
+          status: "未確認"
+        }
+      ]
+    };
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      btn.classList.add("active");
+      render();
+    }
+
+    function saveState() {
+      state.shiori_note = document.getElementById("shioriText").value;
+      state.consent_shared = document.getElementById("consentToggle").checked;
+      document.getElementById("saveMsg").textContent = "保存しました";
+      setTimeout(() => { document.getElementById("saveMsg").textContent = ""; }, 1500);
+      render();
+    }
+
+    function addSampleEvent() {
+      const n = state.events.length + 1;
+      state.events.unshift({
+        id: "evt_00" + n,
+        time: new Date().toTimeString().slice(0, 5),
+        type: "咳・振動パターン検知",
+        status: "未確認"
+      });
+      render();
+    }
+
+    function setStatus(id, newStatus) {
+      const target = state.events.find(e => e.id === id);
+      if (target) target.status = newStatus;
+      render();
+    }
+
+    function makeDraft() {
+      if (!state.consent_shared) {
+        document.getElementById("draftBox").textContent = "共有同意がOFFのため、下書きは生成されません。";
+        return;
+      }
+      const approvedCount = state.events.filter(e => e.status === "確認済み").length;
+      document.getElementById("draftBox").textContent =
+        "【ケアプラン下書き（専門職確認前）】\n" +
+        "・生活希望：" + state.shiori_note + "\n" +
+        "・確認済みイベント数：" + approvedCount + "件\n" +
+        "※専門職が内容を確認・承認して確定してください。";
+    }
+
+    function render() {
+      document.getElementById("shioriText").value = state.shiori_note;
+      document.getElementById("consentToggle").checked = state.consent_shared;
+
+      const listEl = document.getElementById("eventList");
+      if (!state.consent_shared) {
+        listEl.innerHTML = "<p>※ 本人・家族の共有同意がOFFになっているため、共有データは非表示です。</p>";
+      } else {
+        listEl.innerHTML = state.events.map(ev => `
+          <div class="event-item">
+            <div><strong>${ev.time}</strong>｜${ev.type}（状態：<strong>${ev.status}</strong>）</div>
+            <div style="margin-top:6px;">
+              <button class="action ok" onclick="setStatus('${ev.id}', '確認済み')">確認・承認</button>
+              <button class="action warn" onclick="setStatus('${ev.id}', '誤検知却下')">誤検知として却下</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("jsonView").textContent = JSON.stringify(state, null, 2);
+    }
+
+    render();
+  </script>
+</body>
+</html>
