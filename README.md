@@ -1,7 +1,7 @@
 # marigold-platform-prototype
 
 marigold-platform-prototype/
-├── index.html                        # 先ほど作成したプロトタイプ画面（単一HTML）
+├── index.html                        # プロトタイプ画面（単一HTML）
 ├── README.md                         # 画面の使い方・概要メモ
 ├── schemas/                          # JSONスキーマ定義（第2層〜第3層のルール）
 │   └── mg-core-event.schema.json     # 共通JSONスキーマの定義
